@@ -77,6 +77,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
+    'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
 
 
@@ -166,42 +169,41 @@ AUTH_PASSWORD_VALIDATORS = [
 # --------------------------------------------------
 # INTERNATIONALIZATION
 # --------------------------------------------------
-
 LANGUAGE_CODE = 'en-us'
-
 TIME_ZONE = 'UTC'
-
 USE_I18N = True
-
 USE_TZ = True
-
 
 # --------------------------------------------------
 # STATIC FILES
 # --------------------------------------------------
-
-STATIC_URL = 'static/'
-
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 
 # --------------------------------------------------
 # EMAIL CONFIGURATION
 # --------------------------------------------------
-
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 
 # --------------------------------------------------
 # JWT CONFIGURATION
 # --------------------------------------------------
-
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
-
 
 # --------------------------------------------------
 # CORS CONFIGURATION

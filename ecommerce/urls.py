@@ -16,7 +16,8 @@ Including another URLconf
 """
 
 import logging
-
+import os
+from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 from django.http import JsonResponse
@@ -30,7 +31,16 @@ from rest_framework_simplejwt.views import (
 logger = logging.getLogger(__name__)
 
 
+
 def database_diagnostic(request):
+    database_config = settings.DATABASES['default']
+
+    diagnostics = {
+        "database_url_present": bool(os.getenv("DATABASE_URL")),
+        "configured_engine": database_config.get("ENGINE"),
+        "database_host_configured": bool(database_config.get("HOST")),
+    }
+
     try:
         connection.ensure_connection()
 
@@ -41,6 +51,7 @@ def database_diagnostic(request):
         return JsonResponse({
             "status": "success",
             "database": connection.vendor,
+            "diagnostics": diagnostics,
             "message": "Database connection successful."
         })
 
@@ -49,9 +60,9 @@ def database_diagnostic(request):
 
         return JsonResponse({
             "status": "error",
-            "message": "Database connection failed. Check Render logs."
+            "diagnostics": diagnostics,
+            "message": "Database connection failed."
         }, status=503)
-
 
 urlpatterns = [
     path('admin/', admin.site.urls),

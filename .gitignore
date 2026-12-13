@@ -33,3 +33,10 @@ Thumbs.db
 
 # Django collected static files
 staticfiles/
+# Database backups and recovery files
+*.sql
+prepare_restore.py
+
+# Accidental PowerShell output files
+= Get-Content .requirements.txt
+ettings.py*

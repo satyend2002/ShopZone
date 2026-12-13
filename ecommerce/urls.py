@@ -14,12 +14,44 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
+import logging
+
 from django.contrib import admin
 from django.urls import path, include
+from django.http import JsonResponse
+from django.db import connection
+
 from rest_framework_simplejwt.views import (
-TokenObtainPairView,
-TokenRefreshView
+    TokenObtainPairView,
+    TokenRefreshView
 )
+
+logger = logging.getLogger(__name__)
+
+
+def database_diagnostic(request):
+    try:
+        connection.ensure_connection()
+
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+
+        return JsonResponse({
+            "status": "success",
+            "database": connection.vendor,
+            "message": "Database connection successful."
+        })
+
+    except Exception:
+        logger.exception("ShopZone database diagnostic failed.")
+
+        return JsonResponse({
+            "status": "error",
+            "message": "Database connection failed. Check Render logs."
+        }, status=503)
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -27,8 +59,10 @@ urlpatterns = [
     path('Products/', include('Products.urls')),
     path('Cart/', include('Cart.urls')),
     path('Orders/', include('Orders.urls')),
-    path('api/Token/', TokenObtainPairView.as_view(), name= 'Pair_view'),
+    path('api/Token/', TokenObtainPairView.as_view(), name='Pair_view'),
     path('api/Token/Refresh/', TokenRefreshView.as_view(), name='Token_refresh'),
-]
 
+    # Temporary diagnostic endpoint
+    path('__diagnostics__/', database_diagnostic),
+]
 

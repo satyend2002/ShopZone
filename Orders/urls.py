@@ -2,7 +2,7 @@ from django.urls import path
 from .views import PlaceOrderView
 
 from django.urls import path
-from .views import PlaceOrderView, OrderHistoryView, OrderDetailView, OrderCancellationView, AdminOrderListView, AdminOrderStatusView,VendorOrderStatusUpdateView, VendorOrderListView, VendorDashboardView, OrderItemDiagnosticView,  VendorAccountDiagnosticView
+from .views import PlaceOrderView, OrderHistoryView, OrderDetailView, OrderCancellationView, AdminOrderListView, AdminOrderStatusView,VendorOrderStatusUpdateView, VendorOrderListView, VendorDashboardView, OrderItemDiagnosticView,  VendorAccountDiagnosticView, AdminAccountDiagnosticView
 
 urlpatterns = [
     path('place/', PlaceOrderView.as_view(), name='place-order'),
@@ -36,6 +36,11 @@ path(
     'diagnostic-vendor/',
     VendorAccountDiagnosticView.as_view(),
     name='diagnostic-vendor'
+),
+path(
+    'diagnostic-admin/',
+    AdminAccountDiagnosticView.as_view(),
+    name='diagnostic-admin'
 ),
 ]
 

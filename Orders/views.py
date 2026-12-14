@@ -502,3 +502,15 @@ class VendorAccountDiagnosticView(APIView):
         )
 
         return Response(list(users))
+
+class AdminAccountDiagnosticView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            'username': request.user.username,
+            'is_active': request.user.is_active,
+            'is_staff': request.user.is_staff,
+            'is_superuser': request.user.is_superuser,
+            'role': request.user.role
+        })

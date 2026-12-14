@@ -7,23 +7,9 @@ import api from './services/api';
 import './App.css';
 
 // Get the overall order status from individual item statuses.
+// Get the overall order status from the Order model.
 const getOrderDisplayStatus = (order) => {
-    const itemStatuses = (order.items || [])
-        .map(item => item.status)
-        .filter(Boolean)
-        .map(status => String(status).toLowerCase());
-
-    if (itemStatuses.length === 0) {
-        return String(order.status || 'pending').toLowerCase();
-    }
-
-    const uniqueStatuses = [...new Set(itemStatuses)];
-
-    if (uniqueStatuses.length === 1) {
-        return uniqueStatuses[0];
-    }
-
-    return 'partially fulfilled';
+    return String(order.status || 'pending').toLowerCase();
 };
 
 function App() {

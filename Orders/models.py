@@ -6,13 +6,13 @@ from Products.models import Product
 
 
 class Order(models.Model):
-
     class OrderStatus(models.TextChoices):
         PENDING = 'pending', 'Pending'
         CONFIRMED = 'confirmed', 'Confirmed'
         SHIPPED = 'shipped', 'Shipped'
         DELIVERED = 'delivered', 'Delivered'
         CANCELLED = 'cancelled', 'Cancelled'
+        PARTIALLY_FULFILLED = 'partially_fulfilled', 'Partially Fulfilled'
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -71,6 +71,14 @@ class OrderItem(models.Model):
         default=ItemStatus.PENDING
     )
 
+    vendor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='vendor_order_items'
+    )
+
     class Meta:
         constraints = [
             models.CheckConstraint(
@@ -82,3 +90,4 @@ class OrderItem(models.Model):
                 name='order_item_price_nonnegative'
             )
         ]
+

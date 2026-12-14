@@ -145,6 +145,14 @@ else:
         }
     }
 
+## Temporary Neon connection for database verification
+if os.getenv('NEON_DATABASE_URL'):
+    DATABASES['default'] = dj_database_url.parse(
+        os.environ['NEON_DATABASE_URL'],
+        conn_max_age=0,
+        ssl_require=True
+    )
+
 
 
 # --------------------------------------------------

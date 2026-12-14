@@ -1,9 +1,30 @@
+
 import AdminUsers from './AdminUsers';
 import AdminOrders from './AdminOrders';
 import AdminProducts from './AdminProducts';
 import { useState, useEffect } from 'react';
 import api from './services/api';
 import './App.css';
+
+// Get the overall order status from individual item statuses.
+const getOrderDisplayStatus = (order) => {
+    const itemStatuses = (order.items || [])
+        .map(item => item.status)
+        .filter(Boolean)
+        .map(status => String(status).toLowerCase());
+
+    if (itemStatuses.length === 0) {
+        return String(order.status || 'pending').toLowerCase();
+    }
+
+    const uniqueStatuses = [...new Set(itemStatuses)];
+
+    if (uniqueStatuses.length === 1) {
+        return uniqueStatuses[0];
+    }
+
+    return 'partially fulfilled';
+};
 
 function App() {
     const [products, setProducts] = useState([]);
@@ -987,147 +1008,146 @@ function App() {
     return (
         <div className="app">
 
+            {/* Navbar */}
+            <nav className="navbar">
 
-{/* Navbar */}
-<nav className="navbar">
+                <h2 className="logo">ShopZone</h2>
 
-    <h2 className="logo">ShopZone</h2>
+                <input
+                    type="text"
+                    placeholder="Search products..."
+                    className="search-box"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                />
 
-    <input
-        type="text"
-        placeholder="Search products..."
-        className="search-box"
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-    />
-
-    {/* Mobile Hamburger Button */}
-    <button
-        className="menu-toggle"
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        aria-label="Toggle navigation menu"
-        aria-expanded={isMobileMenuOpen}
-    >
-        {isMobileMenuOpen ? '✕' : '☰'}
-    </button>
-
-    {/* Navigation Menu */}
-    <div className={`navbar-menu ${isMobileMenuOpen ? 'open' : ''}`}>
-
-        <div className="nav-links">
-            <a
-                href="#home"
-                onClick={() => {
-                    handleHomeNavigation();
-                    setIsMobileMenuOpen(false);
-                }}
-            >
-                Home
-            </a>
-
-            <a
-                href="#products"
-                onClick={() => {
-                    handleHomeNavigation();
-                    setIsMobileMenuOpen(false);
-                }}
-            >
-                Products
-            </a>
-
-            <a
-                href="#about"
-                onClick={() => {
-                    handleHomeNavigation();
-                    setIsMobileMenuOpen(false);
-                }}
-            >
-                About
-            </a>
-        </div>
-
-        <div className="nav-actions">
-
-            {isLoggedIn ? (
-                <>
-                    {userRole === 'admin' && (
-                        <button
-                            className="vendor-nav-btn"
-                            onClick={() => {
-                                openAdminDashboard();
-                                setIsMobileMenuOpen(false);
-                            }}
-                        >
-                            🛡️ Admin Dashboard
-                        </button>
-                    )}
-
-                    {userRole === 'vendor' && (
-                        <button
-                            className="vendor-nav-btn"
-                            onClick={() => {
-                                openVendorDashboard();
-                                setIsMobileMenuOpen(false);
-                            }}
-                        >
-                            🏪 Vendor Dashboard
-                        </button>
-                    )}
-
-                    <button
-                        className="cart-nav-btn"
-                        onClick={() => {
-                            fetchCart();
-                            setIsMobileMenuOpen(false);
-                        }}
-                        disabled={cartLoading}
-                    >
-                        🛒 Cart ({totalCartQuantity})
-                    </button>
-
-                    <button
-                        className="cart-nav-btn"
-                        onClick={() => {
-                            fetchOrders();
-                            setIsMobileMenuOpen(false);
-                        }}
-                        disabled={ordersLoading}
-                    >
-                        📦 My Orders
-                    </button>
-
-                    <span>Hi, {username}</span>
-
-                    <button
-                        className="login-btn"
-                        onClick={() => {
-                            handleLogout();
-                            setIsMobileMenuOpen(false);
-                        }}
-                    >
-                        Logout
-                    </button>
-                </>
-            ) : (
+                {/* Mobile Hamburger Button */}
                 <button
-                    className="login-btn"
-                    onClick={() => {
-                        setAuthMode('login');
-                        setError('');
-                        setMessage('');
-                        setShowAuth(true);
-                        setIsMobileMenuOpen(false);
-                    }}
+                    className="menu-toggle"
+                    onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    aria-label="Toggle navigation menu"
+                    aria-expanded={isMobileMenuOpen}
                 >
-                    Login
+                    {isMobileMenuOpen ? '✕' : '☰'}
                 </button>
-            )}
 
-        </div>
+                {/* Navigation Menu */}
+                <div className={`navbar-menu ${isMobileMenuOpen ? 'open' : ''}`}>
 
-    </div>
+                    <div className="nav-links">
+                        <a
+                            href="#home"
+                            onClick={() => {
+                                handleHomeNavigation();
+                                setIsMobileMenuOpen(false);
+                            }}
+                        >
+                            Home
+                        </a>
 
-</nav>
+                        <a
+                            href="#products"
+                            onClick={() => {
+                                handleHomeNavigation();
+                                setIsMobileMenuOpen(false);
+                            }}
+                        >
+                            Products
+                        </a>
+
+                        <a
+                            href="#about"
+                            onClick={() => {
+                                handleHomeNavigation();
+                                setIsMobileMenuOpen(false);
+                            }}
+                        >
+                            About
+                        </a>
+                    </div>
+
+                    <div className="nav-actions">
+
+                        {isLoggedIn ? (
+                            <>
+                                {userRole === 'admin' && (
+                                    <button
+                                        className="vendor-nav-btn"
+                                        onClick={() => {
+                                            openAdminDashboard();
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                    >
+                                        🛡️ Admin Dashboard
+                                    </button>
+                                )}
+
+                                {userRole === 'vendor' && (
+                                    <button
+                                        className="vendor-nav-btn"
+                                        onClick={() => {
+                                            openVendorDashboard();
+                                            setIsMobileMenuOpen(false);
+                                        }}
+                                    >
+                                        🏪 Vendor Dashboard
+                                    </button>
+                                )}
+
+                                <button
+                                    className="cart-nav-btn"
+                                    onClick={() => {
+                                        fetchCart();
+                                        setIsMobileMenuOpen(false);
+                                    }}
+                                    disabled={cartLoading}
+                                >
+                                    🛒 Cart ({totalCartQuantity})
+                                </button>
+
+                                <button
+                                    className="cart-nav-btn"
+                                    onClick={() => {
+                                        fetchOrders();
+                                        setIsMobileMenuOpen(false);
+                                    }}
+                                    disabled={ordersLoading}
+                                >
+                                    📦 My Orders
+                                </button>
+
+                                <span>Hi, {username}</span>
+
+                                <button
+                                    className="login-btn"
+                                    onClick={() => {
+                                        handleLogout();
+                                        setIsMobileMenuOpen(false);
+                                    }}
+                                >
+                                    Logout
+                                </button>
+                            </>
+                        ) : (
+                            <button
+                                className="login-btn"
+                                onClick={() => {
+                                    setAuthMode('login');
+                                    setError('');
+                                    setMessage('');
+                                    setShowAuth(true);
+                                    setIsMobileMenuOpen(false);
+                                }}
+                            >
+                                Login
+                            </button>
+                        )}
+
+                    </div>
+
+                </div>
+
+            </nav>
 
             {/* Notifications */}
             {message && <p className="success-message">{message}</p>}
@@ -1903,68 +1923,123 @@ function App() {
 
                     {!ordersLoading && orders.length > 0 && (
                         <div className="cart-items">
-                            {orders.map(order => (
-                                <div className="cart-item" key={order.id}>
-                                    <div className="cart-product-details">
-                                        <h3>Order #{order.id}</h3>
+                            {orders.map(order => {
+                                const displayStatus = getOrderDisplayStatus(order);
 
-                                        <p>
-                                            Date: {new Date(order.created_at).toLocaleString()}
-                                        </p>
+                                return (
+                                    <div className="cart-item" key={order.id}>
+                                        <div className="cart-product-details">
+                                            <h3>Order #{order.id}</h3>
 
-                                        <p>Total Amount: ₹{order.total_amount}</p>
-
-                                        <p>
-                                            Status: <strong className="order-status">
-                                                {order.status.toUpperCase()}
-                                            </strong>
-                                        </p>
-
-                                        <p>Products:</p>
-
-                                        {order.items?.map(item => (
-                                            <p key={item.id}>
-                                                {item.product_name} × {item.quantity}
-                                                {' '}— ₹{item.price}
+                                            <p>
+                                                Date: {new Date(order.created_at).toLocaleString()}
                                             </p>
-                                        ))}
 
-                                        <button
-                                            className="back-shopping-btn"
-                                            onClick={() => handleViewOrderDetails(order.id)}
-                                            disabled={ordersLoading}
-                                        >
-                                            View Details
-                                        </button>
+                                            <p>Total Amount: ₹{order.total_amount}</p>
 
-                                        {order.status.toLowerCase() === 'pending' && (
+                                            <p>
+                                                Order Status:{' '}
+                                                <strong className="order-status">
+                                                    {displayStatus.toUpperCase()}
+                                                </strong>
+                                            </p>
+
+                                            <p><strong>Products:</strong></p>
+
+                                            {order.items?.map(item => (
+                                                <div
+                                                    key={item.id}
+                                                    className="order-item-details"
+                                                >
+                                                    <p>
+                                                        <strong>Product:</strong> {item.product_name}
+                                                    </p>
+
+                                                    <p>
+                                                        <strong>Quantity:</strong> {item.quantity}
+                                                    </p>
+
+                                                    <p>
+                                                        <strong>Price:</strong> ₹{item.price}
+                                                    </p>
+
+                                                    <p>
+                                                        <strong>Item Status:</strong>{' '}
+                                                        <strong className="order-status">
+                                                            {String(
+                                                                item.status || order.status || 'pending'
+                                                            ).toUpperCase()}
+                                                        </strong>
+                                                    </p>
+                                                </div>
+                                            ))}
+
                                             <button
-                                                className="remove-cart-btn"
-                                                onClick={() => handleCancelOrder(order.id)}
+                                                className="back-shopping-btn"
+                                                onClick={() => handleViewOrderDetails(order.id)}
                                                 disabled={ordersLoading}
                                             >
-                                                Cancel Order
+                                                View Details
                                             </button>
-                                        )}
+
+                                            {order.status?.toLowerCase() === 'pending' && (
+                                                <button
+                                                    className="remove-cart-btn"
+                                                    onClick={() => handleCancelOrder(order.id)}
+                                                    disabled={ordersLoading}
+                                                >
+                                                    Cancel Order
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     )}
 
+                    {/* Selected Order Details */}
                     {selectedOrder && (
                         <div className="cart-summary">
                             <h2>Order Details #{selectedOrder.id}</h2>
-                            <p>Status: {selectedOrder.status}</p>
+
+                            <p>
+                                Order Status:{' '}
+                                <strong className="order-status">
+                                    {getOrderDisplayStatus(selectedOrder).toUpperCase()}
+                                </strong>
+                            </p>
+
                             <p>Total Amount: ₹{selectedOrder.total_amount}</p>
+
                             <h3>Ordered Products</h3>
 
                             {selectedOrder.items?.map(item => (
-                                <p key={item.id}>
-                                    {item.product_name} |
-                                    Quantity: {item.quantity} |
-                                    Price: ₹{item.price}
-                                </p>
+                                <div
+                                    key={item.id}
+                                    className="order-item-details"
+                                >
+                                    <p>
+                                        <strong>Product:</strong> {item.product_name}
+                                    </p>
+
+                                    <p>
+                                        <strong>Quantity:</strong> {item.quantity}
+                                    </p>
+
+                                    <p>
+                                        <strong>Price:</strong> ₹{item.price}
+                                    </p>
+
+                                    <p>
+                                        <strong>Item Status:</strong>{' '}
+                                        <strong className="order-status">
+                                            {String(
+                                                item.status || selectedOrder.status || 'pending'
+                                            ).toUpperCase()}
+                                        </strong>
+                                    </p>
+                                </div>
                             ))}
 
                             <button

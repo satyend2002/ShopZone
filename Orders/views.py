@@ -1,7 +1,6 @@
 from django.shortcuts import render
 from django.db import transaction
 from django.db.models import F
-
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -79,9 +78,13 @@ class PlaceOrderView(APIView):
                 total_amount += product.price * item.quantity
 
             # Create order ....................................
-            order = Order.objects.create(
-                user=request.user,
-                total_amount=total_amount
+            OrderItem.objects.create(
+                order=order,
+                product=product,
+                vendor=product.vendor,
+                product_name=product.name,
+                quantity=item.quantity,
+                price=product.price
             )
 
             # Create order items and reduce stock  .............
@@ -303,11 +306,8 @@ class VendorOrderListView(generics.ListAPIView):
 
     def get_queryset(self):
         queryset = OrderItem.objects.filter(
-            product__vendor=self.request.user
-        ).select_related(
-            'order', 'product'
+            vendor=self.request.user
         )
-
         # Filter by status ..............................
         status = self.request.query_params.get('status')
         if status:
@@ -359,16 +359,44 @@ class VendorOrderListView(generics.ListAPIView):
 
 
 #  Update an vendor order item's status ........................................
+
+# Update a vendor order item's status
 class VendorOrderStatusUpdateView(generics.UpdateAPIView):
     serializer_class = VendorOrderItemStatusSerializer
     permission_classes = [IsAuthenticated, IsVendor]
 
     def get_queryset(self):
         return OrderItem.objects.filter(
-            product__vendor=self.request.user
+            vendor=self.request.user
         )
 
+    @transaction.atomic
+    def perform_update(self, serializer):
 
+        order_item = serializer.save()
+
+        order = Order.objects.select_for_update().get(
+            id=order_item.order_id
+        )
+
+        if order.status == Order.OrderStatus.CANCELLED:
+            return
+
+        item_statuses = list(
+            order.items.values_list(
+                'status',
+                flat=True
+            ).distinct()
+        )
+
+        if len(item_statuses) == 1:
+            new_status = item_statuses[0]
+        else:
+            new_status = Order.OrderStatus.PARTIALLY_FULFILLED
+
+        if order.status != new_status:
+            order.status = new_status
+            order.save(update_fields=['status'])
 # .....................................................................
 from decimal import Decimal
 from django.db.models import Count, Sum, F, Q, DecimalField
@@ -380,7 +408,7 @@ class VendorDashboardView(APIView):
 
     def get(self, request):
         queryset = OrderItem.objects.filter(
-            product__vendor=request.user
+            vendor=request.user
         )
 
         dashboard = queryset.aggregate(

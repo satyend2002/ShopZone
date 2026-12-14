@@ -479,3 +479,26 @@ class OrderItemDiagnosticView(APIView):
             })
 
         return Response(data)
+
+from django.contrib.auth import get_user_model
+from Accounts.permissions import IsAdmin
+
+class VendorAccountDiagnosticView(APIView):
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        User = get_user_model()
+
+        users = User.objects.filter(
+            username='satya_vendor2'
+        ).values(
+            'id',
+            'username',
+            'email',
+            'role',
+            'is_active',
+            'is_staff',
+            'is_superuser'
+        )
+
+        return Response(list(users))

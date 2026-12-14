@@ -33,7 +33,7 @@ class Command(BaseCommand):
             vendors = CustomUser.objects.filter(
                 role="vendor"
             ).annotate(
-                product_count=Count("products", distinct=True)
+                product_count=Count("Products", distinct=True)
             )
 
             for vendor in vendors:

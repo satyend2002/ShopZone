@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from rest_framework.permissions import IsAdminUser
 from django.db import transaction
 from django.db.models import F
 from rest_framework.views import APIView
@@ -11,6 +12,7 @@ from Products.models import Product
 from .models import Order, OrderItem
 from .serializers import OrderSerializer, AdminOrderSerializer
 from Accounts.permissions import IsCustomer
+
 
 
 
@@ -77,23 +79,20 @@ class PlaceOrderView(APIView):
 
                 total_amount += product.price * item.quantity
 
-            # Create order ....................................
-            OrderItem.objects.create(
-                order=order,
-                product=product,
-                vendor=product.vendor,
-                product_name=product.name,
-                quantity=item.quantity,
-                price=product.price
+            # Create order
+            order = Order.objects.create(
+                user=request.user,
+                total_amount=total_amount
             )
 
-            # Create order items and reduce stock  .............
+            # Create order items and reduce stock
             for item in cart_items:
                 product = products[item.product_id]
 
                 OrderItem.objects.create(
                     order=order,
                     product=product,
+                    vendor=product.vendor,
                     product_name=product.name,
                     quantity=item.quantity,
                     price=product.price
@@ -105,7 +104,7 @@ class PlaceOrderView(APIView):
                     stock=F('stock') - item.quantity
                 )
 
-            # Clear cart after successful checkout  ..............
+            # Clear cart after successful checkout
             cart.items.all().delete()
         serializer = OrderSerializer(order)
 
@@ -455,3 +454,28 @@ class VendorDashboardView(APIView):
         )
 
         return Response(dashboard)
+
+
+class OrderItemDiagnosticView(APIView):
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    def get(self, request):
+        items = OrderItem.objects.select_related(
+            'product', 'vendor', 'product__vendor'
+        ).all()
+
+        data = []
+
+        for item in items:
+            data.append({
+                'id': item.id,
+                'order_id': item.order_id,
+                'product_id': item.product_id,
+                'product_name': item.product_name,
+                'vendor_id': item.vendor_id,
+                'product_vendor_id': (
+                    item.product.vendor_id if item.product else None
+                )
+            })
+
+        return Response(data)
